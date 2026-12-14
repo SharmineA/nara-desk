@@ -1,3 +1,4 @@
+import { mockApi } from "./mock";
 import type {
   CreateTicketInput,
   DeskStats,
@@ -8,6 +9,7 @@ import type {
 } from "./types";
 
 const API = "/api";
+let mode: "live" | "mock" | "unknown" = "unknown";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API}${path}`, {
@@ -20,19 +22,45 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+async function call<T>(live: () => Promise<T>, mock: () => Promise<T>): Promise<T> {
+  if (mode === "mock") {
+    return mock();
+  }
+  try {
+    const result = await live();
+    mode = "live";
+    return result;
+  } catch {
+    mode = "mock";
+    return mock();
+  }
+}
+
 export const api = {
-  list: () => request<TicketSummary[]>("/tickets"),
-  get: (id: number) => request<TicketDetail>(`/tickets/${id}`),
+  usingMock: () => mode === "mock",
+  list: () => call(() => request<TicketSummary[]>("/tickets"), () => mockApi.list()),
+  get: (id: number) => call(() => request<TicketDetail>(`/tickets/${id}`), () => mockApi.get(id)),
   create: (body: CreateTicketInput) =>
-    request<TicketDetail>("/tickets", { method: "POST", body: JSON.stringify(body) }),
+    call(
+      () => request<TicketDetail>("/tickets", { method: "POST", body: JSON.stringify(body) }),
+      () => mockApi.create(body)
+    ),
   update: (
     id: number,
     body: { status?: TicketStatus; priority?: TicketPriority; assignee?: string; queue?: string }
-  ) => request<TicketDetail>(`/tickets/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  ) =>
+    call(
+      () => request<TicketDetail>(`/tickets/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+      () => mockApi.update(id, body)
+    ),
   comment: (id: number, author: string, body: string) =>
-    request<TicketDetail>(`/tickets/${id}/comments`, {
-      method: "POST",
-      body: JSON.stringify({ author, body }),
-    }),
-  stats: () => request<DeskStats>("/stats"),
+    call(
+      () =>
+        request<TicketDetail>(`/tickets/${id}/comments`, {
+          method: "POST",
+          body: JSON.stringify({ author, body }),
+        }),
+      () => mockApi.comment(id, author, body)
+    ),
+  stats: () => call(() => request<DeskStats>("/stats"), () => mockApi.stats()),
 };

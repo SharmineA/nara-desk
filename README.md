@@ -27,7 +27,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The Vite dev server proxies `/api` to the Spring Boot app.
+Open `http://localhost:5173`. The Vite dev server proxies `/api` to the Spring Boot app. If the API is down, the console falls back to sample tickets so the UI still runs.
 
 ## API
 

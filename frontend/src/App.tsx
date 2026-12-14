@@ -35,12 +35,16 @@ export default function App() {
       const [nextTickets, nextStats] = await Promise.all([api.list(), api.stats()]);
       setTickets(nextTickets);
       setStats(nextStats);
-      setError(null);
       if (selectedId) {
         setDetail(await api.get(selectedId));
       }
+      setError(
+        api.usingMock()
+          ? "Spring Boot is not running on port 8080. This console is using sample tickets."
+          : null
+      );
     } catch {
-      setError("The API is not reachable. Start the Spring Boot backend on port 8080.");
+      setError("The desk could not load tickets.");
     }
   }
 
