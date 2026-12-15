@@ -1,5 +1,7 @@
 # Nara Desk
 
+Live console: https://sharminea.github.io/nara-desk/
+
 Internal IT helpdesk I use to practice the same shape of work I do on product teams: a Spring Boot ticket API, a React TypeScript console, and a queue a dispatcher can actually work.
 
 Tickets move through NEW, TRIAGED, IN_PROGRESS, BLOCKED, and RESOLVED. Agents can reassign, change priority, and leave a thread so the next person does not have to reconstruct the story from Slack.
